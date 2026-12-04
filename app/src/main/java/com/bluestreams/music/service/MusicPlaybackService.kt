@@ -2,6 +2,9 @@ package com.bluestreams.music.service
 
 import android.app.PendingIntent
 import android.content.Intent
+import androidx.annotation.OptIn
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -16,6 +19,23 @@ import com.bluestreams.music.MainActivity
 class MusicPlaybackService : MediaSessionService() {
 
     private var mediaSession: MediaSession? = null
+
+    @OptIn(UnstableApi::class)
+    private val sessionCallback = object : MediaSession.Callback {
+        override fun onConnect(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo
+        ): MediaSession.ConnectionResult {
+            val commands = MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS
+                .buildUpon()
+                .remove(Player.COMMAND_SEEK_BACK)
+                .remove(Player.COMMAND_SEEK_FORWARD)
+                .build()
+            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                .setAvailablePlayerCommands(commands)
+                .build()
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -33,6 +53,7 @@ class MusicPlaybackService : MediaSessionService() {
         // NOTE: we do NOT own the player, so we must not release it here.
         mediaSession = MediaSession.Builder(this, PlayerProvider.get().player)
             .setSessionActivity(sessionActivity)
+            .setCallback(sessionCallback)
             .build()
     }
 
